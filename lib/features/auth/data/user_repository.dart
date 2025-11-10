@@ -30,7 +30,8 @@ class UserRepository {
 
   /// Retrieves a user profile once.
   Future<AppUser?> getUser(String uid) async {
-    final DocumentSnapshot<Map<String, dynamic>> snapshot = await userDoc(uid).get();
+    final DocumentSnapshot<Map<String, dynamic>> snapshot =
+        await userDoc(uid).get();
     if (!snapshot.exists || snapshot.data() == null) {
       return null;
     }
@@ -39,7 +40,9 @@ class UserRepository {
 
   /// Watches the user profile for realtime updates.
   Stream<AppUser?> watchUser(String uid) {
-    return userDoc(uid).snapshots().map((DocumentSnapshot<Map<String, dynamic>> snapshot) {
+    return userDoc(uid)
+        .snapshots()
+        .map((DocumentSnapshot<Map<String, dynamic>> snapshot) {
       if (!snapshot.exists || snapshot.data() == null) {
         return null;
       }

@@ -27,12 +27,11 @@ class AuthRepository {
   final FlutterSecureStorage _secureStorage;
 
   /// Streams authentication state changes.
-  Stream<User?> authState() {
-    return _auth.authStateChanges();
-  }
+  Stream<User?> authState() => _auth.authStateChanges();
 
   /// Signs a user in using email and password credentials.
-  Future<UserCredential> signInWithEmailPassword(String email, String password) async {
+  Future<UserCredential> signInWithEmailPassword(
+      String email, String password) async {
     try {
       // Firebase validates credentials and returns a user credential.
       final UserCredential credential = await _auth.signInWithEmailAndPassword(
@@ -55,48 +54,43 @@ class AuthRepository {
     required String password,
   }) async {
     try {
-      // Firebase creates the account and returns the new user credential.
-      final UserCredential credential = await _auth.createUserWithEmailAndPassword(
+      final UserCredential credential =
+          await _auth.createUserWithEmailAndPassword(
         email: email,
         password: password,
       );
+
       final User? user = credential.user;
       if (user == null) {
-        throw FirebaseAuthException(code: 'user-null', message: 'User was not created.');
+        throw FirebaseAuthException(
+            code: 'user-null', message: 'User was not created.');
       }
 
       final AppUser appUser = AppUser.fromFirebaseUser(user, name: name);
       final WriteBatch batch = _firestore.batch();
 
-      // Prepare document references for batching both writes.
-      final DocumentReference<Map<String, dynamic>> userRef = _userRepository.userDoc(user.uid);
-      final DocumentReference<Map<String, dynamic>> walletRef = _userRepository.walletDoc();
+      // Prepare refs
+      final userRef = _userRepository.userDoc(user.uid);
+      final walletRef = _userRepository.walletDoc();
 
-      // Create the user document with profile information.
-      batch.set(
-        userRef,
-        appUser.toMap(),
-      );
+      // 1) user profile
+      batch.set(userRef, appUser.toMap());
 
-      // Create the default cash wallet with server timestamps.
-      batch.set(
-        walletRef,
-        <String, dynamic>{
-          'wallet_id': walletRef.id,
-          'user_id': user.uid,
-          'group_id': null,
-          'name': 'Cash',
-          'type': 'cash',
-          'currency': appUser.currency,
-          'opening_balance': 0,
-          'balance': 0,
-          'archived': false,
-          'created_at': FieldValue.serverTimestamp(),
-          'updated_at': FieldValue.serverTimestamp(),
-        },
-      );
+      // 2) default wallet "Cash"
+      batch.set(walletRef, <String, dynamic>{
+        'wallet_id': walletRef.id,
+        'user_id': user.uid,
+        'group_id': null,
+        'name': 'Cash',
+        'type': 'cash',
+        'currency': appUser.currency,
+        'opening_balance': 0,
+        'balance': 0,
+        'archived': false,
+        'created_at': FieldValue.serverTimestamp(),
+        'updated_at': FieldValue.serverTimestamp(),
+      });
 
-      // Commit both user and wallet documents together.
       await batch.commit();
       return credential;
     } on FirebaseAuthException catch (error) {
@@ -114,7 +108,8 @@ class AuthRepository {
     } on FirebaseAuthException catch (error) {
       throw FirebaseAuthException(
         code: error.code,
-        message: error.message ?? 'Unable to send reset email. Please try again.',
+        message:
+            error.message ?? 'Unable to send reset email. Please try again.',
       );
     }
   }
@@ -122,20 +117,30 @@ class AuthRepository {
   /// Signs the current user out.
   Future<void> signOut() async {
     await _auth.signOut();
-    // Remove the cached ID token so future sessions start cleanly.
-    await _secureStorage.delete(key: 'id_token');
+    // Remove cached ID token so future sessions start cleanly.
+    try {
+      await _secureStorage.delete(key: 'id_token');
+    } catch (_) {
+      // no-op (safe to ignore on platforms where secure storage is unavailable)
+    }
   }
 
   /// Retrieves the current ID token and stores it securely.
+  ///
+  /// Returns `null` if there is no signed-in user or if token generation fails.
   Future<String?> getIdToken() async {
     final User? user = _auth.currentUser;
-    if (user == null) {
-      return null;
-    }
+    if (user == null) return null;
 
-    // Firebase issues a fresh ID token.
-    final String token = await user.getIdToken();
-    await _secureStorage.write(key: 'id_token', value: token);
+    // In firebase_auth v5, getIdToken() returns Future<String?>.
+    final String? token = await user.getIdToken();
+    if (token != null) {
+      try {
+        await _secureStorage.write(key: 'id_token', value: token);
+      } catch (_) {
+        // ignore secure storage issues (token is still returned)
+      }
+    }
     return token;
   }
 }

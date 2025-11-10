@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "374876805833",
+    "project_id": "personal-finance-managem-596f5",
+    "storage_bucket": "personal-finance-managem-596f5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:374876805833:android:08626ecb3c0899d31d4b18",
+        "android_client_info": {
+          "package_name": "com.pfm.app1"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCHnDIkoiOOBGZM_5vgqMwtCd6on0DdgJc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

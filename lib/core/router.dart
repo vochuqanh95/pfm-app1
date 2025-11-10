@@ -1,7 +1,8 @@
-/// Defines application navigation with GoRouter.
-/// Includes guards based on authentication state.
+/// Defines application navigation with GoRouter (v13+).
+/// Uses Riverpod to watch auth state and applies route guards.
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -13,59 +14,50 @@ import 'package:pfm_app/features/auth/presentation/splash_page.dart';
 import 'package:pfm_app/features/auth/provider/auth_provider.dart';
 import 'package:pfm_app/features/home/home_page.dart';
 
-/// Provides the configured [GoRouter] instance.
-final Provider<GoRouter> routerProvider = Provider<GoRouter>((ProviderRef<GoRouter> ref) {
-  final AsyncValue<User?> authState = ref.watch(authStateProvider);
+/// Provides the configured GoRouter instance.
+/// NOTE: We rely on Riverpod watching `authStateProvider`, so whenever
+/// auth changes, this provider rebuilds and `redirect` runs again.
+final routerProvider = Provider<GoRouter>((ref) {
+  final authState = ref.watch(authStateProvider); // AsyncValue<User?>
+
+  String? redirectLogic(BuildContext context, GoRouterState state) {
+    final String loc = state.matchedLocation;
+    final bool isSplash = (loc == '/splash');
+    final bool isAuthRoute =
+        (loc == '/login' || loc == '/register' || loc == '/forgot');
+
+    // 1) If auth is loading AND Firebase not initialized -> stay on Splash.
+    if (authState.isLoading && Firebase.apps.isEmpty) {
+      return isSplash ? null : '/splash';
+    }
+
+    // 2) If auth is loading but Firebase already initialized -> allow unauthenticated flow.
+    //    Do NOT keep user on /splash in this case; send them to auth routes.
+    if (authState.isLoading && Firebase.apps.isNotEmpty) {
+      return isAuthRoute ? null : '/login';
+    }
+
+    // 3) Auth result available
+    final User? user = authState.asData?.value;
+
+    if (user == null) {
+      // Not signed in → redirect to /login (including when currently on /splash)
+      return isAuthRoute ? null : '/login';
+    } else {
+      // Signed in → send to /home if on auth routes or splash
+      return (isAuthRoute || isSplash) ? '/home' : null;
+    }
+  }
 
   return GoRouter(
     initialLocation: '/splash',
-    refreshListenable: GoRouterRefreshStream(FirebaseAuth.instance.authStateChanges()),
-    redirect: (BuildContext context, GoRouterState state) {
-      final String location = state.location;
-
-      // While the auth state loads, always show the splash screen.
-      if (authState.isLoading) {
-        return location == '/splash' ? null : '/splash';
-      }
-
-      final User? user = authState.asData?.value;
-
-      // When no user is logged in, allow access to auth pages.
-      if (user == null) {
-        const Set<String> publicPaths = {'/login', '/register', '/forgot', '/splash'};
-        return publicPaths.contains(location) ? null : '/login';
-      }
-
-      // When a user is logged in, redirect them away from auth screens.
-      const Set<String> authPaths = {'/login', '/register', '/forgot', '/splash'};
-      if (authPaths.contains(location)) {
-        return '/home';
-      }
-
-      // Otherwise, continue to the requested location.
-      return null;
-    },
     routes: <GoRoute>[
-      GoRoute(
-        path: '/splash',
-        builder: (BuildContext context, GoRouterState state) => const SplashPage(),
-      ),
-      GoRoute(
-        path: '/login',
-        builder: (BuildContext context, GoRouterState state) => const LoginPage(),
-      ),
-      GoRoute(
-        path: '/register',
-        builder: (BuildContext context, GoRouterState state) => const RegisterPage(),
-      ),
-      GoRoute(
-        path: '/forgot',
-        builder: (BuildContext context, GoRouterState state) => const ForgotPasswordPage(),
-      ),
-      GoRoute(
-        path: '/home',
-        builder: (BuildContext context, GoRouterState state) => const HomePage(),
-      ),
+      GoRoute(path: '/splash', builder: (_, __) => const SplashPage()),
+      GoRoute(path: '/login', builder: (_, __) => const LoginPage()),
+      GoRoute(path: '/register', builder: (_, __) => const RegisterPage()),
+      GoRoute(path: '/forgot', builder: (_, __) => const ForgotPasswordPage()),
+      GoRoute(path: '/home', builder: (_, __) => const HomePage()),
     ],
+    redirect: redirectLogic,
   );
 });
