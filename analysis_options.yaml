@@ -1,0 +1,7 @@
+# Enables recommended lint rules for Flutter projects.
+include: package:flutter_lints/flutter.yaml
+
+linter:
+  rules:
+    always_use_package_imports: true
+    prefer_single_quotes: true

@@ -1,0 +1,49 @@
+name: pfm_app
+description: Personal Finance Management authentication module with Firebase.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/logo.png
+    - assets/logo_android12.png
+
+dependencies:
+  flutter:
+    sdk: flutter
+  firebase_core: ^2.27.0
+  firebase_auth: ^4.17.8
+  cloud_firestore: ^4.15.7
+  flutter_riverpod: ^2.4.10
+  go_router: ^13.2.1
+  google_fonts: ^6.2.1
+  flutter_secure_storage: ^9.0.0
+
+dev_dependencies:
+  flutter_lints: ^3.0.1
+  flutter_test:
+    sdk: flutter
+  flutter_native_splash: ^2.4.0
+  flutter_launcher_icons: ^0.13.1
+
+flutter_native_splash:
+  color: "#1E88E5"
+  image: assets/logo.png
+  android_12:
+    image: assets/logo_android12.png
+    icon_background_color: "#1E88E5"
+  web: false
+  android_gravity: center
+  ios_content_mode: center
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  adaptive_icon_background: "#1E88E5"
+  adaptive_icon_foreground: assets/logo.png
+  image_path: assets/logo.png
+  remove_alpha_ios: true
