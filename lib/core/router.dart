@@ -13,6 +13,16 @@ import 'package:pfm_app/features/auth/presentation/register_page.dart';
 import 'package:pfm_app/features/auth/presentation/splash_page.dart';
 import 'package:pfm_app/features/auth/provider/auth_provider.dart';
 import 'package:pfm_app/features/home/home_page.dart';
+import 'package:pfm_app/features/dashboard/pages/bills_page.dart';
+import 'package:pfm_app/features/dashboard/pages/budgets_page.dart';
+import 'package:pfm_app/features/dashboard/pages/categories_page.dart';
+import 'package:pfm_app/features/dashboard/pages/export_page.dart';
+import 'package:pfm_app/features/dashboard/pages/goals_page.dart';
+import 'package:pfm_app/features/dashboard/pages/notifications_page.dart';
+import 'package:pfm_app/features/dashboard/pages/reports_page.dart';
+import 'package:pfm_app/features/dashboard/pages/settings_page.dart';
+import 'package:pfm_app/features/dashboard/pages/transactions_page.dart';
+import 'package:pfm_app/features/dashboard/pages/wallets_page.dart';
 
 /// Provides the configured GoRouter instance.
 /// NOTE: We rely on Riverpod watching `authStateProvider`, so whenever
@@ -57,6 +67,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/register', builder: (_, __) => const RegisterPage()),
       GoRoute(path: '/forgot', builder: (_, __) => const ForgotPasswordPage()),
       GoRoute(path: '/home', builder: (_, __) => const HomePage()),
+      GoRoute(path: '/wallets', builder: (_, __) => const WalletsPage()),
+      GoRoute(path: '/categories', builder: (_, __) => const CategoriesPage()),
+      GoRoute(path: '/transactions', builder: (_, __) => const TransactionsPage()),
+      GoRoute(path: '/budgets', builder: (_, __) => const BudgetsPage()),
+      GoRoute(path: '/goals', builder: (_, __) => const GoalsPage()),
+      GoRoute(path: '/bills', builder: (_, __) => const BillsPage()),
+      GoRoute(path: '/reports', builder: (_, __) => const ReportsPage()),
+      GoRoute(path: '/export', builder: (_, __) => const ExportPage()),
+      GoRoute(path: '/notifications', builder: (_, __) => const NotificationsPage()),
+      GoRoute(path: '/settings', builder: (_, __) => const SettingsPage()),
     ],
     redirect: redirectLogic,
   );
