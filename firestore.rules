@@ -1,0 +1,152 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwnerId(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function hasValidScope(data) {
+      return ((data.user_id != null && data.group_id == null) ||
+        (data.user_id == null && data.group_id != null));
+    }
+
+    function inGroup(groupId) {
+      return isSignedIn() &&
+        groupId != null &&
+        exists(/databases/$(database)/documents/user_roles/$(groupId + '_' + request.auth.uid));
+    }
+
+    function scopeAllowed(data) {
+      return (data.user_id != null && isOwnerId(data.user_id)) ||
+        (data.group_id != null && inGroup(data.group_id));
+    }
+
+    function goalAccessible(goalId) {
+      return goalId != null &&
+        exists(/databases/$(database)/documents/goals/$(goalId)) &&
+        scopeAllowed(get(/databases/$(database)/documents/goals/$(goalId)).data);
+    }
+
+    function debtAccessible(debtId) {
+      return debtId != null &&
+        exists(/databases/$(database)/documents/debts/$(debtId)) &&
+        scopeAllowed(get(/databases/$(database)/documents/debts/$(debtId)).data);
+    }
+
+    match /users/{userId} {
+      allow read, update: if isOwnerId(userId);
+      allow create: if isSignedIn() && request.auth.uid == userId;
+      allow delete: if false;
+    }
+
+    match /family_groups/{groupId} {
+      allow read: if isSignedIn() && (inGroup(groupId) || resource.data.owner_user_id == request.auth.uid);
+      allow create: if isSignedIn() && request.resource.data.owner_user_id == request.auth.uid;
+      allow update, delete: if isSignedIn() && resource.data.owner_user_id == request.auth.uid;
+    }
+
+    match /roles/{roleId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /permissions/{permId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /role_permissions/{docId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /user_roles/{docId} {
+      allow read: if isSignedIn() && (resource.data.user_id == request.auth.uid || resource.data.group_id == null);
+      allow write: if false;
+    }
+
+    match /wallets/{walletId} {
+      allow read: if isSignedIn() && scopeAllowed(resource.data);
+      allow create: if isSignedIn() && hasValidScope(request.resource.data) && scopeAllowed(request.resource.data);
+      allow update, delete: if isSignedIn() && hasValidScope(resource.data) && scopeAllowed(resource.data);
+    }
+
+    match /categories/{categoryId} {
+      allow read: if isSignedIn() && scopeAllowed(resource.data);
+      allow create: if isSignedIn() && hasValidScope(request.resource.data) && scopeAllowed(request.resource.data);
+      allow update, delete: if isSignedIn() && hasValidScope(resource.data) && scopeAllowed(resource.data);
+    }
+
+    match /transactions/{transactionId} {
+      function validTransaction(data) {
+        return hasValidScope(data) &&
+          scopeAllowed(data) &&
+          ((data.type == 'transfer' && data.from_wallet_id != null && data.to_wallet_id != null && data.from_wallet_id != data.to_wallet_id) ||
+            (data.type != 'transfer'));
+      }
+
+      allow read: if isSignedIn() && scopeAllowed(resource.data);
+      allow create: if isSignedIn() && validTransaction(request.resource.data);
+      allow update, delete: if isSignedIn() && validTransaction(resource.data);
+    }
+
+    match /attachments/{attachmentId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow delete: if isSignedIn();
+      allow update: if false;
+    }
+
+    match /budgets/{budgetId} {
+      allow read: if isSignedIn() && scopeAllowed(resource.data);
+      allow create: if isSignedIn() && hasValidScope(request.resource.data) && scopeAllowed(request.resource.data);
+      allow update, delete: if isSignedIn() && hasValidScope(resource.data) && scopeAllowed(resource.data);
+    }
+
+    match /goals/{goalId} {
+      allow read: if isSignedIn() && scopeAllowed(resource.data);
+      allow create: if isSignedIn() && hasValidScope(request.resource.data) && scopeAllowed(request.resource.data);
+      allow update, delete: if isSignedIn() && hasValidScope(resource.data) && scopeAllowed(resource.data);
+    }
+
+    match /goal_contributions/{contribId} {
+      allow read: if isSignedIn() && goalAccessible(resource.data.goal_id);
+      allow create: if isSignedIn() && goalAccessible(request.resource.data.goal_id);
+      allow update, delete: if false;
+    }
+
+    match /bills/{billId} {
+      allow read: if isSignedIn() && scopeAllowed(resource.data);
+      allow create: if isSignedIn() && hasValidScope(request.resource.data) && scopeAllowed(request.resource.data);
+      allow update, delete: if isSignedIn() && hasValidScope(resource.data) && scopeAllowed(resource.data);
+    }
+
+    match /recurring_rules/{ruleId} {
+      allow read: if isSignedIn() && scopeAllowed(resource.data);
+      allow create: if isSignedIn() && hasValidScope(request.resource.data) && scopeAllowed(request.resource.data);
+      allow update, delete: if isSignedIn() && hasValidScope(resource.data) && scopeAllowed(resource.data);
+    }
+
+    match /debts/{debtId} {
+      allow read: if isSignedIn() && scopeAllowed(resource.data);
+      allow create: if isSignedIn() && hasValidScope(request.resource.data) && scopeAllowed(request.resource.data);
+      allow update, delete: if isSignedIn() && hasValidScope(resource.data) && scopeAllowed(resource.data);
+    }
+
+    match /debt_payments/{paymentId} {
+      allow read: if isSignedIn() && debtAccessible(resource.data.debt_id);
+      allow create: if isSignedIn() && debtAccessible(request.resource.data.debt_id);
+      allow update, delete: if false;
+    }
+
+    match /notifications/{notificationId} {
+      allow read, update: if isSignedIn() && resource.data.user_id == request.auth.uid;
+      allow create: if isSignedIn() && request.resource.data.user_id == request.auth.uid;
+      allow delete: if false;
+    }
+  }
+}
